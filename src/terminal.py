@@ -1,47 +1,82 @@
+
 """
-modulo responsavel pela apresentacao das cotacoes no terminal
+Módulo responsável pela apresentação das cotações no terminal.
 """
 
 
+def formatar(valor, casas=2, sinal=False):
+    """Formata valores numéricos no padrão brasileiro."""
 
-def formatar(valor, fmt):
     try:
-        return fmt.format(valor)
+        numero = float(valor)
+
+        if casas == 0:
+            resultado = f"{numero:,.0f}"
+        elif sinal:
+            resultado = f"{numero:+,.{casas}f}"
+        else:
+            resultado = f"{numero:,.{casas}f}"
+
+        #padrão americano -> brasileiro.
+        return (
+            resultado
+            .replace(",", "@")
+            .replace(".", ",")
+            .replace("@", ".")
+        )
+
     except (ValueError, TypeError):
         return "N/D"
 
 
-def exibir_cotacao(symbol: str, dados: dict) -> None:
-    nome = dados.get("short_name", symbol)
+def exibir_painel(cotacoes: dict) -> None:
+    """Exibe todas as cotações em uma tabela fixa."""
 
-    preco = formatar(dados.get("lp"), "{:.2f}")
-    variacao = formatar(dados.get("ch"), "{:+.2f}")
-    variacao_percentual = formatar(dados.get("chp"), "{:+.2f}%")
+    linhas = []
 
-    volume = formatar(dados.get("volume"), "{:,.0f}")
-    maxima = formatar(dados.get("high_price"), "{:.2f}")
-    minima = formatar(dados.get("low_price"), "{:.2f}")
-
-    print(
-        f"{nome:<8} "
-        f"Preço: {preco:>8} "
-        f"Variação: {variacao:>8} "
-        f"({variacao_percentual:>8}) "
-        f"Volume: {volume:>10} "
-        f"Máx: {maxima:>8} "
-        f"Mín: {minima:>8}"
+    cabecalho = (
+        f"{'ATIVO':<10}"
+        f"{'ÚLTIMO':>12}"
+        f"{'VARIAÇÃO':>12}"
+        f"{'VAR. %':>10}"
+        f"{'VOLUME':>15}"
+        f"{'MÁX.':>10}"
+        f"{'MÍN.':>10}"
     )
 
-if __name__ == '__main__':
+    linhas.append("MONITOR DE COTAÇÕES - B3")
+    linhas.append("=" * len(cabecalho))
+    linhas.append(cabecalho)
+    linhas.append("-" * len(cabecalho))
 
-    dados = {
-        "short_name": "PETR4",
-        "lp": 32.50,
-        "ch": 0.45,
-        "chp": 1.40,
-        "volume": 1500000,
-        "high_price": 33.00,
-        "low_price": 31.90,
-    }
+    for symbol, quote in sorted(cotacoes.items()):
 
-    exibir_cotacao("BMFBOVESPA:PETR4", dados)
+        dados = quote.fields
+
+        nome = dados.get("short_name", symbol)
+
+        preco = formatar(dados.get("lp"))
+        variacao = formatar(dados.get("ch"), sinal=True)
+        percentual = formatar(dados.get("chp"), sinal=True)
+        volume = formatar(dados.get("volume"), casas=0)
+        maxima = formatar(dados.get("high_price"))
+        minima = formatar(dados.get("low_price"))
+
+        linha = (
+            f"{nome:<10}"
+            f"{preco:>12}"
+            f"{variacao:>12}"
+            f"{percentual:>9}%"
+            f"{volume:>15}"
+            f"{maxima:>10}"
+            f"{minima:>10}"
+        )
+
+        linhas.append(linha)
+
+    linhas.append("-" * len(cabecalho))
+    linhas.append(f"Ativos recebidos: {len(cotacoes)}")
+
+    #limpar a tela e reposiciona o cursor
+    print("\033[2J\033[H", end="")
+    print("\n".join(linhas), flush=True)
