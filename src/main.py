@@ -7,7 +7,7 @@ from tradingview_client import (
 )
 
 from quote import Quote
-from terminal import exibir_cotacao
+from terminal import exibir_painel
 
 
 
@@ -47,7 +47,7 @@ async def main():
             )
 
             if quote.update(dados):
-                exibir_cotacao(symbol, quote.fields)
+                exibir_painel(cotacoes)
 
     finally:
         await ws.close()
