@@ -3,6 +3,13 @@
 Módulo responsável pela apresentação das cotações no terminal.
 """
 
+from rich.console import Console
+from rich.live import Live
+from rich.table import Table
+
+
+console = Console()
+
 
 def formatar(valor, casas=2, sinal=False):
     """Formata valores numéricos no padrão brasileiro."""
@@ -17,7 +24,6 @@ def formatar(valor, casas=2, sinal=False):
         else:
             resultado = f"{numero:,.{casas}f}"
 
-        #padrão americano -> brasileiro.
         return (
             resultado
             .replace(",", "@")
@@ -29,25 +35,48 @@ def formatar(valor, casas=2, sinal=False):
         return "N/D"
 
 
-def exibir_painel(cotacoes: dict) -> None:
-    """Exibe todas as cotações em uma tabela fixa."""
+def estilo_variacao(valor):
+    """Define a cor de acordo com a variação."""
 
-    linhas = []
+    try:
+        numero = float(valor)
 
-    cabecalho = (
-        f"{'ATIVO':<10}"
-        f"{'ÚLTIMO':>12}"
-        f"{'VARIAÇÃO':>12}"
-        f"{'VAR. %':>10}"
-        f"{'VOLUME':>15}"
-        f"{'MÁX.':>10}"
-        f"{'MÍN.':>10}"
+        if numero > 0:
+            return "bold green"
+        elif numero < 0:
+            return "bold red"
+
+        return "dim"
+
+    except (ValueError, TypeError):
+        return "dim"
+
+
+def criar_tabela(cotacoes: dict) -> Table:
+    """Monta a tabela com as cotações recebidas."""
+
+    tabela = Table(
+        title="[bold cyan]MONITOR DE COTAÇÕES - B3[/bold cyan]",
+        caption=f"Ativos recebidos: {len(cotacoes)}",
+        header_style="bold cyan",
+        border_style="bright_black",
+        expand=True,
     )
 
-    linhas.append("MONITOR DE COTAÇÕES - B3")
-    linhas.append("=" * len(cabecalho))
-    linhas.append(cabecalho)
-    linhas.append("-" * len(cabecalho))
+    tabela.add_column("ATIVO", style="bold cyan")
+    tabela.add_column("ÚLTIMO", justify="right")
+    tabela.add_column("VARIAÇÃO", justify="right")
+    tabela.add_column("VAR. %", justify="right")
+    tabela.add_column("VOLUME", justify="right", style="dim")
+    tabela.add_column("MÁX.", justify="right", style="dim")
+    tabela.add_column("MÍN.", justify="right", style="dim")
+
+    if not cotacoes:
+        tabela.add_row(
+            "Aguardando cotações...",
+            "-", "-", "-", "-", "-", "-"
+        )
+        return tabela
 
     for symbol, quote in sorted(cotacoes.items()):
 
@@ -55,28 +84,41 @@ def exibir_painel(cotacoes: dict) -> None:
 
         nome = dados.get("short_name", symbol)
 
-        preco = formatar(dados.get("lp"))
-        variacao = formatar(dados.get("ch"), sinal=True)
-        percentual = formatar(dados.get("chp"), sinal=True)
-        volume = formatar(dados.get("volume"), casas=0)
-        maxima = formatar(dados.get("high_price"))
-        minima = formatar(dados.get("low_price"))
+        variacao = dados.get("ch")
+        percentual = dados.get("chp")
 
-        linha = (
-            f"{nome:<10}"
-            f"{preco:>12}"
-            f"{variacao:>12}"
-            f"{percentual:>9}%"
-            f"{volume:>15}"
-            f"{maxima:>10}"
-            f"{minima:>10}"
+        tabela.add_row(
+            nome,
+            formatar(dados.get("lp")),
+            f"[{estilo_variacao(variacao)}]"
+            f"{formatar(variacao, sinal=True)}[/]",
+            f"[{estilo_variacao(percentual)}]"
+            f"{formatar(percentual, sinal=True)}%[/]",
+            formatar(dados.get("volume"), casas=0),
+            formatar(dados.get("high_price")),
+            formatar(dados.get("low_price")),
         )
 
-        linhas.append(linha)
+    return tabela
 
-    linhas.append("-" * len(cabecalho))
-    linhas.append(f"Ativos recebidos: {len(cotacoes)}")
 
-    #limpar a tela e reposiciona o cursor
-    print("\033[2J\033[H", end="")
-    print("\n".join(linhas), flush=True)
+class PainelTerminal:
+    """Controla a exibição e atualização do painel."""
+
+    def __init__(self):
+        self.live = Live(
+            criar_tabela({}),
+            console=console,
+            refresh_per_second=4,
+            transient=False,
+        )
+
+    def __enter__(self):
+        self.live.start()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.live.stop()
+
+    def atualizar(self, cotacoes: dict):
+        self.live.update(criar_tabela(cotacoes), refresh=True)

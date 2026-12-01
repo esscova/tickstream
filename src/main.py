@@ -7,7 +7,7 @@ from tradingview_client import (
 )
 
 from quote import Quote
-from terminal import exibir_painel
+from terminal import PainelTerminal
 
 
 
@@ -23,31 +23,33 @@ async def main():
 
         cotacoes = {}
 
-        async for mensagem in receber_mensagens(ws):
+        with PainelTerminal() as painel:
 
-            if mensagem.get("m") != "qsd":
-                continue
+            async for mensagem in receber_mensagens(ws):
 
-            parametros = mensagem.get("p", [])
+                if mensagem.get("m") != "qsd":
+                    continue
 
-            if len(parametros) < 2:
-                continue
+                parametros = mensagem.get("p", [])
 
-            payload = parametros[1]
+                if len(parametros) < 2:
+                    continue
 
-            symbol = payload.get("n")
-            dados = payload.get("v", {})
+                payload = parametros[1]
 
-            if not symbol or not isinstance(dados, dict):
-                continue
+                symbol = payload.get("n")
+                dados = payload.get("v", {})
 
-            quote = cotacoes.setdefault(
-                symbol,
-                Quote(symbol=symbol),
-            )
+                if not symbol or not isinstance(dados, dict):
+                    continue
 
-            if quote.update(dados):
-                exibir_painel(cotacoes)
+                quote = cotacoes.setdefault(
+                    symbol,
+                    Quote(symbol=symbol),
+                )
+
+                if quote.update(dados):
+                    painel.atualizar(cotacoes)
 
     finally:
         await ws.close()
