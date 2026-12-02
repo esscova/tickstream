@@ -7,6 +7,9 @@ from rich.console import Console, Group
 from rich.live import Live
 from rich.table import Table
 from rich.text import Text
+from rich.columns import Columns
+from rich.panel import Panel
+
 from datetime import datetime
 
 console = Console()
@@ -51,6 +54,116 @@ def estilo_variacao(valor):
 
     except (ValueError, TypeError):
         return "dim"
+
+def obter_destaques(cotacoes: dict) -> dict:
+    """Identifica os ativos de maior e menor desempenho."""
+
+    validas = {
+        symbol: quote.fields
+        for symbol, quote in cotacoes.items()
+        if quote.fields.get("chp") is not None
+    }
+
+    com_volume = {
+        symbol: dados
+        for symbol, dados in validas.items()
+        if dados.get("volume") is not None
+    }
+
+    if not validas:
+        return {}
+
+    maior_valorizacao = max(
+        validas.items(),
+        key=lambda item: item[1]["chp"],
+    )
+
+    maior_queda = min(
+        validas.items(),
+        key=lambda item: item[1]["chp"],
+    )
+
+    destaques = {
+        "maior_valorizacao": maior_valorizacao,
+        "maior_queda": maior_queda,
+    }
+
+    if com_volume:
+        destaques["maior_volume"] = max(
+            com_volume.items(),
+            key=lambda item: item[1]["volume"],
+        )
+
+        destaques["menor_volume"] = min(
+            com_volume.items(),
+            key=lambda item: item[1]["volume"],
+        )
+
+    return destaques
+
+
+def criar_painel_destaques(cotacoes: dict) -> Table:
+    """Cria os painéis com os principais destaques do mercado."""
+
+    destaques = obter_destaques(cotacoes)
+
+    indicadores = [
+        ("maior_valorizacao", "MAIOR VALORIZAÇÃO", "green", "chp", "%"),
+        ("maior_queda", "MAIOR QUEDA", "red", "chp", "%"),
+        ("maior_volume", "MAIOR VOLUME", "cyan", "volume", ""),
+        ("menor_volume", "MENOR VOLUME", "yellow", "volume", ""),
+    ]
+
+    paineis = []
+
+    for chave, titulo, cor, campo, sufixo in indicadores:
+        destaque = destaques.get(chave)
+
+        if destaque is None:
+            conteudo = Text("Aguardando dados...", style="dim")
+        else:
+            symbol, dados = destaque
+
+            # prefixo BMFBOVESPA:
+            ativo = symbol.split(":")[-1]
+
+            empresa = dados.get("description", "N/D")
+            valor = dados.get(campo)
+
+            if campo == "chp":
+                valor_formatado = f"{formatar(valor, sinal=True)}{sufixo}"
+            else:
+                valor_formatado = formatar(valor, casas=0)
+
+            conteudo = Group(
+                Text(ativo, style=f"bold {cor}"),
+                Text(
+                    empresa,
+                    style="dim",
+                    no_wrap=True,
+                    overflow="ellipsis",
+                ),
+                Text(valor_formatado, style=f"bold {cor}"),
+            )
+
+        paineis.append(
+            Panel(
+                conteudo,
+                title=f"[bold {cor}]{titulo}[/]",
+                border_style=cor,
+                expand=True,
+            )
+        )
+
+    # grade fixa com duas colunas
+    grade = Table.grid(expand=True, padding=(0, 1))
+    grade.add_column(ratio=1)
+    grade.add_column(ratio=1)
+
+    grade.add_row(paineis[0], paineis[1])
+    grade.add_row(paineis[2], paineis[3])
+
+    return grade
 
 
 def criar_tabela(cotacoes: dict) -> Table:
@@ -118,8 +231,9 @@ class PainelTerminal:
         self.live = Live(
             self.criar_painel(),
             console=console,
-            refresh_per_second=4,
+            refresh_per_second=2,
             transient=False,
+            screen=True,
         )
 
     def criar_painel(self):
@@ -148,6 +262,7 @@ class PainelTerminal:
         return Group(
             status,
             horario,
+            criar_painel_destaques(self.cotacoes),
             criar_tabela(self.cotacoes),
         )
 
