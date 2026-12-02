@@ -65,6 +65,8 @@ def criar_tabela(cotacoes: dict) -> Table:
     )
 
     tabela.add_column("ATIVO", style="bold cyan")
+    tabela.add_column("EMPRESA", max_width=28, no_wrap=True, overflow="ellipsis")
+    tabela.add_column("TIPO", justify="center")
     tabela.add_column("ÚLTIMO", justify="right")
     tabela.add_column("VARIAÇÃO", justify="right")
     tabela.add_column("VAR. %", justify="right")
@@ -80,16 +82,19 @@ def criar_tabela(cotacoes: dict) -> Table:
         return tabela
 
     for symbol, quote in sorted(cotacoes.items()):
-
         dados = quote.fields
 
+        empresa = dados.get("description", "N/D")
+        tipos = {"stock":"Ação", "fund":"Fundo"}
+        tipo = tipos.get(dados.get("type"), "N/D")
         nome = dados.get("short_name", symbol)
-
         variacao = dados.get("ch")
         percentual = dados.get("chp")
 
         tabela.add_row(
             nome,
+            empresa,
+            tipo,
             formatar(dados.get("lp")),
             f"[{estilo_variacao(variacao)}]"
             f"{formatar(variacao, sinal=True)}[/]",
