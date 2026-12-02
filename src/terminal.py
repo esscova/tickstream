@@ -3,10 +3,10 @@
 Módulo responsável pela apresentação das cotações no terminal.
 """
 
-from rich.console import Console
+from rich.console import Console, Group
 from rich.live import Live
 from rich.table import Table
-
+from rich.text import Text
 
 console = Console()
 
@@ -102,15 +102,56 @@ def criar_tabela(cotacoes: dict) -> Table:
     return tabela
 
 
+# class PainelTerminal:
+#     """Controla a exibição e atualização do painel."""
+
+#     def __init__(self):
+#         self.live = Live(
+#             criar_tabela({}),
+#             console=console,
+#             refresh_per_second=4,
+#             transient=False,
+#         )
+
+#     def __enter__(self):
+#         self.live.start()
+#         return self
+
+#     def __exit__(self, exc_type, exc_value, traceback):
+#         self.live.stop()
+
+#     def atualizar(self, cotacoes: dict):
+#         self.live.update(criar_tabela(cotacoes), refresh=True)
+
 class PainelTerminal:
     """Controla a exibição e atualização do painel."""
 
     def __init__(self):
+        self.status = "CONECTANDO"
+        self.cotacoes = {}
+
         self.live = Live(
-            criar_tabela({}),
+            self.criar_painel(),
             console=console,
             refresh_per_second=4,
             transient=False,
+        )
+
+    def criar_painel(self):
+        """Monta o painel completo."""
+
+        if self.status == "CONECTADO":
+            indicador = "\n[bold green]● CONECTADO AO TRADINGVIEW[/]"
+        elif self.status == "DESCONECTADO":
+            indicador = "\n[bold red]● DESCONECTADO[/]"
+        else:
+            indicador = "\n[bold yellow]● CONECTANDO...[/]"
+
+        status = Text.from_markup(indicador)
+
+        return Group(
+            status,
+            criar_tabela(self.cotacoes),
         )
 
     def __enter__(self):
@@ -120,5 +161,9 @@ class PainelTerminal:
     def __exit__(self, exc_type, exc_value, traceback):
         self.live.stop()
 
-    def atualizar(self, cotacoes: dict):
-        self.live.update(criar_tabela(cotacoes), refresh=True)
+    def atualizar(self, cotacoes: dict, status: str = None):
+        if status is not None:
+            self.status = status
+
+        self.cotacoes = cotacoes
+        self.live.update(self.criar_painel(), refresh=True)

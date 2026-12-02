@@ -18,12 +18,14 @@ async def main():
     try:
         await inscrever_ativos(ws, quote_session)
 
-        print("Conectado ao TradingView.")
-        print("Aguardando cotações...\n")
+        # print("Conectado ao TradingView.")
+        # print("Aguardando cotações...\n")
 
         cotacoes = {}
 
         with PainelTerminal() as painel:
+
+            painel.atualizar(cotacoes, status='CONECTADO')
 
             async for mensagem in receber_mensagens(ws):
 
