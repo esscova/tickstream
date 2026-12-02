@@ -51,7 +51,8 @@ async def main():
                 )
 
                 if quote.update(dados):
-                    painel.atualizar(cotacoes)
+                    painel.atualizar(cotacoes,
+                                     registrar_horario=True)
 
     finally:
         await ws.close()

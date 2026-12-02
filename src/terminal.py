@@ -7,6 +7,7 @@ from rich.console import Console, Group
 from rich.live import Live
 from rich.table import Table
 from rich.text import Text
+from datetime import datetime
 
 console = Console()
 
@@ -101,34 +102,13 @@ def criar_tabela(cotacoes: dict) -> Table:
 
     return tabela
 
-
-# class PainelTerminal:
-#     """Controla a exibição e atualização do painel."""
-
-#     def __init__(self):
-#         self.live = Live(
-#             criar_tabela({}),
-#             console=console,
-#             refresh_per_second=4,
-#             transient=False,
-#         )
-
-#     def __enter__(self):
-#         self.live.start()
-#         return self
-
-#     def __exit__(self, exc_type, exc_value, traceback):
-#         self.live.stop()
-
-#     def atualizar(self, cotacoes: dict):
-#         self.live.update(criar_tabela(cotacoes), refresh=True)
-
 class PainelTerminal:
     """Controla a exibição e atualização do painel."""
 
     def __init__(self):
         self.status = "CONECTANDO"
         self.cotacoes = {}
+        self.ultima_atualizacao = None
 
         self.live = Live(
             self.criar_painel(),
@@ -149,8 +129,20 @@ class PainelTerminal:
 
         status = Text.from_markup(indicador)
 
+        if self.ultima_atualizacao:
+            horario = Text(
+                f"Última atualização: {self.ultima_atualizacao}",
+                style="dim",
+            )
+        else:
+            horario = Text(
+                "Aguardando primeira cotação...",
+                style="dim",
+            )
+
         return Group(
             status,
+            horario,
             criar_tabela(self.cotacoes),
         )
 
@@ -161,9 +153,20 @@ class PainelTerminal:
     def __exit__(self, exc_type, exc_value, traceback):
         self.live.stop()
 
-    def atualizar(self, cotacoes: dict, status: str = None):
+    def atualizar(
+        self,
+        cotacoes: dict,
+        status: str = None,
+        registrar_horario: bool = False,
+    ):
         if status is not None:
             self.status = status
 
         self.cotacoes = cotacoes
+
+        if registrar_horario:
+            self.ultima_atualizacao = datetime.now().strftime(
+                "%d/%m/%Y %H:%M:%S"
+            )
+
         self.live.update(self.criar_painel(), refresh=True)
