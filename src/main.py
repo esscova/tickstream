@@ -7,7 +7,7 @@ from tradingview_client import (
 )
 
 from quote import Quote
-from terminal import exibir_cotacao
+from terminal import PainelTerminal
 
 
 
@@ -18,36 +18,41 @@ async def main():
     try:
         await inscrever_ativos(ws, quote_session)
 
-        print("Conectado ao TradingView.")
-        print("Aguardando cotações...\n")
+        # print("Conectado ao TradingView.")
+        # print("Aguardando cotações...\n")
 
         cotacoes = {}
 
-        async for mensagem in receber_mensagens(ws):
+        with PainelTerminal() as painel:
 
-            if mensagem.get("m") != "qsd":
-                continue
+            painel.atualizar(cotacoes, status='CONECTADO')
 
-            parametros = mensagem.get("p", [])
+            async for mensagem in receber_mensagens(ws):
 
-            if len(parametros) < 2:
-                continue
+                if mensagem.get("m") != "qsd":
+                    continue
 
-            payload = parametros[1]
+                parametros = mensagem.get("p", [])
 
-            symbol = payload.get("n")
-            dados = payload.get("v", {})
+                if len(parametros) < 2:
+                    continue
 
-            if not symbol or not isinstance(dados, dict):
-                continue
+                payload = parametros[1]
 
-            quote = cotacoes.setdefault(
-                symbol,
-                Quote(symbol=symbol),
-            )
+                symbol = payload.get("n")
+                dados = payload.get("v", {})
 
-            if quote.update(dados):
-                exibir_cotacao(symbol, quote.fields)
+                if not symbol or not isinstance(dados, dict):
+                    continue
+
+                quote = cotacoes.setdefault(
+                    symbol,
+                    Quote(symbol=symbol),
+                )
+
+                if quote.update(dados):
+                    painel.atualizar(cotacoes,
+                                     registrar_horario=True)
 
     finally:
         await ws.close()

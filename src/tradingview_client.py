@@ -45,6 +45,9 @@ async def conectar():
             "prev_close_price",
             "description",
             "short_name",
+            "type",
+            "sector",
+            "industry",
         ],
     )
 
