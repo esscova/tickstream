@@ -170,14 +170,14 @@ def criar_tabela(cotacoes: dict) -> Table:
     """Monta a tabela com as cotações recebidas."""
 
     tabela = Table(
-        title="[bold cyan]MONITOR DE COTAÇÕES - B3[/bold cyan]",
+        # title="[bold cyan]MONITOR DE COTAÇÕES - B3[/bold cyan]",
         caption=f"Ativos recebidos: {len(cotacoes)}",
         header_style="bold cyan",
         border_style="bright_black",
         expand=True,
     )
 
-    tabela.add_column("ATIVO", style="bold cyan")
+    tabela.add_column("TICKER", style="bold cyan")
     tabela.add_column("EMPRESA", max_width=28, no_wrap=True, overflow="ellipsis")
     tabela.add_column("TIPO", justify="center")
     tabela.add_column("ÚLTIMO", justify="right")
@@ -251,7 +251,7 @@ class PainelTerminal:
         if self.ultima_atualizacao:
             horario = Text(
                 f"Última atualização: {self.ultima_atualizacao}",
-                style="dim",
+                style="dim", 
             )
         else:
             horario = Text(
@@ -260,6 +260,7 @@ class PainelTerminal:
             )
 
         return Group(
+            Text.from_markup('[bold cyan] TICKSTREAM [/bold cyan]', justify="right"),
             status,
             horario,
             criar_painel_destaques(self.cotacoes),
