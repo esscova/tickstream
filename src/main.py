@@ -9,54 +9,90 @@ from tradingview_client import (
 from quote import Quote
 from terminal import PainelTerminal
 
+RECONNECT_INTERVAL = 5
+MAX_RECONNECT_INTERVAL = 60
 
+async def aguardar_reconexao(intervalo):
+    """Aguarda antes de tentar restabelecer a conexão."""
+
+    await asyncio.sleep(intervalo)
+
+    return min(
+        intervalo * 2,
+        MAX_RECONNECT_INTERVAL,
+    )
 
 
 async def main():
-    ws, quote_session = await conectar()
+    cotacoes = {}
+    intervalo = RECONNECT_INTERVAL
 
-    try:
-        await inscrever_ativos(ws, quote_session)
+    with PainelTerminal() as painel:
 
-        # print("Conectado ao TradingView.")
-        # print("Aguardando cotações...\n")
+        while True:
+            ws = None
 
-        cotacoes = {}
+            try:
+                ws, quote_session = await conectar()
 
-        with PainelTerminal() as painel:
+                await inscrever_ativos(ws, quote_session)
 
-            painel.atualizar(cotacoes, status='CONECTADO')
-
-            async for mensagem in receber_mensagens(ws):
-
-                if mensagem.get("m") != "qsd":
-                    continue
-
-                parametros = mensagem.get("p", [])
-
-                if len(parametros) < 2:
-                    continue
-
-                payload = parametros[1]
-
-                symbol = payload.get("n")
-                dados = payload.get("v", {})
-
-                if not symbol or not isinstance(dados, dict):
-                    continue
-
-                quote = cotacoes.setdefault(
-                    symbol,
-                    Quote(symbol=symbol),
+                painel.atualizar(
+                    cotacoes,
+                    status="CONECTADO",
                 )
 
-                if quote.update(dados):
-                    painel.atualizar(cotacoes,
-                                     registrar_horario=True)
+                # conn restabelecida :: reinicia o interval
+                intervalo = RECONNECT_INTERVAL
 
-    finally:
-        await ws.close()
-        await ws.wait_closed()
+                async for mensagem in receber_mensagens(ws):
+
+                    if mensagem.get("m") != "qsd":
+                        continue
+
+                    parametros = mensagem.get("p", [])
+
+                    if len(parametros) < 2:
+                        continue
+
+                    payload = parametros[1]
+
+                    symbol = payload.get("n")
+                    dados = payload.get("v", {})
+
+                    if not symbol or not isinstance(dados, dict):
+                        continue
+
+                    quote = cotacoes.setdefault(
+                        symbol,
+                        Quote(symbol=symbol),
+                    )
+
+                    if quote.update(dados):
+                        painel.atualizar(
+                            cotacoes,
+                            registrar_horario=True,
+                        )
+
+            except asyncio.CancelledError:
+                raise
+
+            except Exception as erro:
+                painel.atualizar(
+                    cotacoes,
+                    status="DESCONECTADO",
+                )
+
+                print(f"Falha na conexão: {erro}")
+
+            finally:
+                if ws is not None:
+                    try:
+                        await ws.close()
+                    except Exception as erro:
+                        print(f"Erro ao encerrar conexão: {erro}")
+
+            intervalo = await aguardar_reconexao(intervalo)
 
 
 if __name__ == "__main__":
