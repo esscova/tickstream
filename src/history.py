@@ -98,3 +98,111 @@ def consultar_historico(symbol, limite=100):
         )
 
         return cursor.fetchall()
+
+def consultar_historico_periodo(symbol, inicio, fim):
+    """Consulta o histórico de um ativo dentro de um intervalo."""
+
+    campos = (
+        "id",
+        "symbol",
+        "timestamp",
+        "lp",
+        "ch",
+        "chp",
+        "volume",
+        "bid",
+        "ask",
+        "high_price",
+        "low_price",
+        "open_price",
+        "prev_close_price",
+    )
+
+    colunas = ", ".join(campos)
+
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            f"""
+            SELECT {colunas}
+            FROM quote_history
+            WHERE symbol = ?
+              AND timestamp >= ?
+              AND timestamp <= ?
+            ORDER BY timestamp ASC, id ASC
+            """,
+            (symbol, inicio, fim),
+        )
+
+        return cursor.fetchall()
+
+def resumir_historico(symbol, inicio, fim):
+    """Retorna indicadores estatísticos de um ativo em determinado período."""
+
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            """
+            SELECT
+                COUNT(*) AS total_registros,
+                MIN(lp) AS menor_preco,
+                MAX(lp) AS maior_preco,
+
+                (
+                    SELECT lp
+                    FROM quote_history
+                    WHERE symbol = ?
+                      AND timestamp >= ?
+                      AND timestamp <= ?
+                      AND lp IS NOT NULL
+                    ORDER BY timestamp ASC, id ASC
+                    LIMIT 1
+                ) AS primeiro_preco,
+
+                (
+                    SELECT lp
+                    FROM quote_history
+                    WHERE symbol = ?
+                      AND timestamp >= ?
+                      AND timestamp <= ?
+                      AND lp IS NOT NULL
+                    ORDER BY timestamp DESC, id DESC
+                    LIMIT 1
+                ) AS ultimo_preco,
+
+                MIN(volume) AS menor_volume,
+                MAX(volume) AS maior_volume
+
+            FROM quote_history
+            WHERE symbol = ?
+              AND timestamp >= ?
+              AND timestamp <= ?
+            """,
+            (
+                symbol, inicio, fim,
+                symbol, inicio, fim,
+                symbol, inicio, fim,
+            ),
+        )
+
+        resultado = cursor.fetchone()
+
+    resumo = {
+        "total_registros": resultado[0],
+        "menor_preco": resultado[1],
+        "maior_preco": resultado[2],
+        "primeiro_preco": resultado[3],
+        "ultimo_preco": resultado[4],
+        "menor_volume": resultado[5],
+        "maior_volume": resultado[6],
+    }
+
+    primeiro = resumo["primeiro_preco"]
+    ultimo = resumo["ultimo_preco"]
+
+    if primeiro is not None and primeiro != 0 and ultimo is not None:
+        resumo["variacao_percentual"] = (
+            (ultimo - primeiro) / primeiro
+        ) * 100
+    else:
+        resumo["variacao_percentual"] = None
+
+    return resumo
