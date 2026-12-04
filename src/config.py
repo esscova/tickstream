@@ -38,3 +38,5 @@ HEADERS = {
 
 RECV_TIMEOUT = 5        # segundos sem mensagem antes de avisar
 STATUS_INTERVAL = 10    # segundos entre os relatórios de status
+RECONNECT_INTERVAL = 5
+MAX_RECONNECT_INTERVAL = 60
