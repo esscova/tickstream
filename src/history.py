@@ -63,3 +63,38 @@ def registrar_cotacao(quote):
             """,
             valores,
         )
+
+def consultar_historico(symbol, limite=100):
+    """Consulta os últimos registros históricos de um ativo."""
+
+    campos = (
+        "id",
+        "symbol",
+        "timestamp",
+        "lp",
+        "ch",
+        "chp",
+        "volume",
+        "bid",
+        "ask",
+        "high_price",
+        "low_price",
+        "open_price",
+        "prev_close_price",
+    )
+
+    colunas = ", ".join(campos)
+
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            f"""
+            SELECT {colunas}
+            FROM quote_history
+            WHERE symbol = ?
+            ORDER BY timestamp DESC, id DESC
+            LIMIT ?
+            """,
+            (symbol, limite),
+        )
+
+        return cursor.fetchall()

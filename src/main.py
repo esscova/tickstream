@@ -1,5 +1,7 @@
 import asyncio
 
+from config import MAX_RECONNECT_INTERVAL, RECONNECT_INTERVAL
+
 from tradingview_client import (
     conectar,
     inscrever_ativos,
@@ -8,9 +10,8 @@ from tradingview_client import (
 
 from quote import Quote
 from terminal import PainelTerminal
+from history import registrar_cotacao
 
-RECONNECT_INTERVAL = 5
-MAX_RECONNECT_INTERVAL = 60
 
 async def aguardar_reconexao(intervalo):
     """Aguarda antes de tentar restabelecer a conexão."""
@@ -69,6 +70,7 @@ async def main():
                     )
 
                     if quote.update(dados):
+                        registrar_cotacao(quote)
                         painel.atualizar(
                             cotacoes,
                             registrar_horario=True,
