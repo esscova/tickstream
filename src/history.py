@@ -224,3 +224,30 @@ def consultar_ativos():
         )
 
         return cursor.fetchall()
+
+def consultar_ultimas_cotacoes():
+    """Consulta a cotação mais recente de cada ativo."""
+
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            """
+            SELECT
+                q.symbol,
+                q.lp,
+                q.chp,
+                q.volume,
+                q.timestamp
+            FROM quote_history AS q
+            INNER JOIN (
+                SELECT
+                    symbol,
+                    MAX(id) AS ultimo_id --mais recente
+                FROM quote_history
+                GROUP BY symbol
+            ) AS ultimas
+                ON q.id = ultimas.ultimo_id
+            ORDER BY q.symbol
+            """
+        )
+
+        return cursor.fetchall()
