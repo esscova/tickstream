@@ -3,33 +3,8 @@
 Dashboard do Tickstream.
 """
 
-import sqlite3
-from pathlib import Path
 import streamlit as st
-
-#bd
-BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "data" / "tickstream.db"
-
-
-def consultar_ativos():
-    """Retorna os ativos disponíveis no histórico."""
-
-    with sqlite3.connect(DB_PATH) as conexao:
-        cursor = conexao.execute(
-            """
-            SELECT
-                symbol,
-                COUNT(*) AS total_registros,
-                MAX(timestamp) AS ultima_atualizacao
-            FROM quote_history
-            GROUP BY symbol
-            ORDER BY symbol
-            """
-        )
-
-        return cursor.fetchall()
-
+from src.history import consultar_ativos
 
 #streamlit
 st.set_page_config(

@@ -4,7 +4,7 @@ Módulo responsável pelo registro do histórico das cotações.
 """
 
 from datetime import datetime
-from database import conectar
+from src.database import conectar
 
 def registrar_cotacao(quote):
     """Registra uma fotografia dos dados atuais de uma cotação."""
@@ -206,3 +206,21 @@ def resumir_historico(symbol, inicio, fim):
         resumo["variacao_percentual"] = None
 
     return resumo
+
+def consultar_ativos():
+    """Consulta os ativos registrados no histórico."""
+
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            """
+            SELECT
+                symbol,
+                COUNT(*) AS total_registros,
+                MAX(timestamp) AS ultima_atualizacao
+            FROM quote_history
+            GROUP BY symbol
+            ORDER BY symbol
+            """
+        )
+
+        return cursor.fetchall()
