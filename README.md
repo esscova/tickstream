@@ -17,7 +17,7 @@ O projeto acompanha múltiplos ativos simultaneamente e apresenta as informaçõ
 
 ## Demonstração
 
-![alt text](image.png)
+![alt text](./assets/image.png)
 
 O painel apresenta as principais informações dos ativos monitorados:
 
