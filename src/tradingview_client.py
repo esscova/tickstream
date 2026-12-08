@@ -4,8 +4,8 @@ modulo responsavel pela comunicacao com o servidor
 import asyncio
 from websockets.asyncio.client import connect
 
-from config import URL, HEADERS, SYMBOLS, RECV_TIMEOUT
-from protocol import generate_session, send_message, parse_messages
+from src.config import URL, HEADERS, SYMBOLS, RECV_TIMEOUT
+from src.protocol import generate_session, send_message, parse_messages
 
 
 async def conectar():

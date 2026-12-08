@@ -1,16 +1,16 @@
 import asyncio
 
-from config import MAX_RECONNECT_INTERVAL, RECONNECT_INTERVAL
+from src.config import MAX_RECONNECT_INTERVAL, RECONNECT_INTERVAL
 
-from tradingview_client import (
+from src.tradingview_client import (
     conectar,
     inscrever_ativos,
     receber_mensagens,
 )
 
-from quote import Quote
-from terminal import PainelTerminal
-from history import registrar_cotacao
+from src.quote import Quote
+from src.terminal import PainelTerminal
+from src.history import registrar_cotacao
 
 
 async def aguardar_reconexao(intervalo):
